@@ -678,6 +678,9 @@ for part in .fabric libraries versions logs; do
 done
 as_server mv -T "$SERVER_DIR" "$work/replaced"
 as_server mv -T "$work/server" "$SERVER_DIR"
+# The settings came back too. What the dashboard still kept for the next start
+# belongs to the ones that are gone.
+as_server rm -f -- /opt/minecraft/.mcdash/pending.json
 as_server rm -rf -- "$work"
 /usr/local/lib/minecraft/fix-permissions
 echo "Restored $name"
