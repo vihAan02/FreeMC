@@ -1,0 +1,42 @@
+[Unit]
+Description=Build the players' installer from the mod list
+
+[Service]
+Type=oneshot
+User=mcbuild
+Group=mcbuild
+# The program is root's and the result is mcbuild's, so a bad mod, which runs
+# as minecraft, can't slip anything into what your friends open.
+ExecStart=/bin/sh /opt/mcdash-installer/build.sh -pack @PACK@ -out /var/lib/mcdash-installer/dist
+StateDirectory=mcdash-installer
+StandardError=truncate:/var/log/mcdash-installer.log
+CacheDirectory=mcdash-installer mcdash-installer/tmp
+Environment=HOME=/var/cache/mcdash-installer GOTMPDIR=/var/cache/mcdash-installer/tmp GOFLAGS=-mod=readonly
+UMask=0022
+TimeoutStartSec=1800
+# Compiling must never make the game stutter, on a machine with two small
+# cores too. It's also the first to go if memory runs out.
+Nice=19
+CPUWeight=5
+CPUQuota=100%
+Environment=GOMAXPROCS=1
+IOSchedulingClass=idle
+MemoryMax=1G
+OOMScoreAdjust=900
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+# Google hands keys to anything on the machine that asks this address.
+IPAddressDeny=169.254.169.254
+InaccessiblePaths=-/opt/minecraft/server -/opt/backups
+# Other disks are none of its business.
+TemporaryFileSystem=/mnt:ro

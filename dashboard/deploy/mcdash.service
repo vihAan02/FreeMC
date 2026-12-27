@@ -1,0 +1,50 @@
+[Unit]
+Description=Dashboard helper: sign-in, controls and history
+Requires=mcdash.socket
+After=network.target mcdash.socket mcdash-agent.socket
+StartLimitIntervalSec=0
+
+[Service]
+User=mcdash
+Group=mcdash
+EnvironmentFile=/etc/mcdash/mcdash.env
+ExecStart=/usr/local/bin/mcdash web
+Restart=always
+RestartSec=5
+StateDirectory=mcdash
+StateDirectoryMode=0700
+UMask=0077
+# The game comes first when the machine is busy.
+CPUWeight=20
+MemoryMax=300M
+TasksMax=64
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RemoveIPC=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+# Google hands keys to anything on the machine that asks this address.
+IPAddressDeny=169.254.169.254
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+# The game's files, and any other disk, are none of its business.
+InaccessiblePaths=-/opt -/mnt
+
+[Install]
+WantedBy=multi-user.target

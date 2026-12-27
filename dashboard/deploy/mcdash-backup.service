@@ -1,0 +1,8 @@
+[Unit]
+Description=Minecraft backup asked for from the dashboard
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/minecraft backup manual
+Nice=10
+IOSchedulingClass=idle

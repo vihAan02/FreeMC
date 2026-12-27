@@ -1,0 +1,45 @@
+[Unit]
+Description=Dashboard helper: the server's files and console
+Requires=mcdash-agent.socket
+After=mcdash-agent.socket
+StartLimitIntervalSec=0
+
+[Service]
+User=minecraft
+Group=minecraft
+EnvironmentFile=/etc/mcdash/mcdash.env
+ExecStart=/usr/local/bin/mcdash agent
+Restart=always
+RestartSec=5
+UMask=0027
+CPUWeight=20
+MemoryMax=600M
+TasksMax=64
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=@WRITE@
+ProtectHome=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+# Google hands keys to anything on the machine that asks this address.
+IPAddressDeny=169.254.169.254
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+# Other disks are none of its business.
+TemporaryFileSystem=/mnt:ro
+
+[Install]
+WantedBy=multi-user.target
