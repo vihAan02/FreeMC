@@ -53,3 +53,6 @@ jobs:
         run: npm ci && npm run build
       - name: Sending the mod list
         run: node --test dashboard/test/publish.mjs
+      - name: The demos
+        if: github.repository == 'vihAan02/FreeMC'
+        run: node demo/build.mjs

@@ -1,0 +1,44 @@
+# Puts the demos on GitHub Pages. Only FreeMC itself needs them, so a copy of
+# this repository skips it.
+name: Demos
+
+on:
+  push:
+    branches: [main]
+    paths: ["demo/**", "dashboard/web/**", "installer/**", "HANDOFF.md", "freemc.json", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  demos:
+    if: github.repository == 'vihAan02/FreeMC'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build the dashboard's page
+        run: npm ci && npm run build
+        working-directory: dashboard/web
+      - name: Put the demos together
+        run: node demo/build.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: demo/dist
+      - id: deploy
+        uses: actions/deploy-pages@v4
