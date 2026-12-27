@@ -199,9 +199,7 @@ func reminder(id, name, version, page, to string) string {
 func (a *Agent) remind(to string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	// Someone who updated a moment ago has a version that is newer than what
-	// was known here, so ask again first.
-	newest, _ := a.newest(ctx, 30*time.Second)
+	newest, to := a.whomToRemind(ctx, to)
 	if newest == "" {
 		return // nothing is published yet
 	}
@@ -212,6 +210,18 @@ func (a *Agent) remind(to string) {
 	if err := sendConsole(ctx, a.cfg, reminder(id, server.Name, newest, page, to)); err != nil {
 		log.Printf("couldn't remind %s: %v", to, err)
 	}
+}
+
+// whomToRemind asks again first, because someone who updated a moment ago has
+// a version that is newer than what was known here. When that turns up a new
+// one, watchReleases won't see it as new any more, so everyone is told now.
+func (a *Agent) whomToRemind(ctx context.Context, to string) (newest, all string) {
+	newest, changed := a.newest(ctx, 30*time.Second)
+	if changed {
+		log.Printf("version %s of the pack is out", newest)
+		to = "@a"
+	}
+	return newest, to
 }
 
 // joined runs for every player who joins while the agent watches.

@@ -118,3 +118,21 @@ func TestReminderLine(t *testing.T) {
 		}
 	}
 }
+
+// Whoever joins right after a release is the one who finds out about it here,
+// so everyone who's already on has to hear of it too.
+func TestReleaseFoundByAJoinReachesEveryone(t *testing.T) {
+	a := &Agent{cfg: Config{PackDir: t.TempDir(), PackRepo: "o/r"}}
+	was := releaseHTTP
+	defer func() { releaseHTTP = was }()
+	body := `{"version":"3"}`
+	releaseHTTP = &http.Client{Transport: answers(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{}}, nil
+	})}
+	for _, c := range []struct{ body, version, to string }{{body, "3", "Alex"}, {`{"version":"4"}`, "4", "@a"}, {`{"version":"4"}`, "4", "Alex"}} {
+		body, a.release.asked = c.body, time.Time{}
+		if v, to := a.whomToRemind(context.Background(), "Alex"); v != c.version || to != c.to {
+			t.Errorf("got %q for %s, want %q for %s", v, to, c.version, c.to)
+		}
+	}
+}

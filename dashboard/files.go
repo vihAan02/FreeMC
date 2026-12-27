@@ -181,6 +181,7 @@ func (a *Agent) saveText(p, text, was string) (*textFile, error) {
 	}
 	defer root.Close()
 	mode := os.FileMode(0o644)
+	before := a.props()
 	if fi, err := root.Lstat(p); err == nil {
 		if !fi.Mode().IsRegular() {
 			return nil, errors.New("that isn't a file")
@@ -212,8 +213,15 @@ func (a *Agent) saveText(p, text, was string) (*textFile, error) {
 	if err != nil {
 		return nil, fileError(err)
 	}
+	if p == propName {
+		if err := a.edited(before); err != nil {
+			return nil, err
+		}
+	}
 	return &textFile{Was: stamp(fi)}, nil
 }
+
+const propName = "server.properties"
 
 func (a *Agent) fileStep(step, p, to string) error {
 	p, err := cleanPath(p)
@@ -232,7 +240,10 @@ func (a *Agent) fileStep(step, p, to string) error {
 	case "mkdir":
 		return fileError(root.Mkdir(p, 0o755))
 	case "delete":
-		return fileError(root.RemoveAll(p))
+		if err := root.RemoveAll(p); err != nil || p != propName {
+			return fileError(err)
+		}
+		return a.edited(nil)
 	case "rename":
 		if to, err = cleanPath(to); err != nil || to == "." {
 			return errors.New("that name can't be used")
@@ -240,7 +251,10 @@ func (a *Agent) fileStep(step, p, to string) error {
 		if _, err := root.Lstat(to); err == nil {
 			return errors.New("something with that name is already there")
 		}
-		return fileError(root.Rename(p, to))
+		if err := root.Rename(p, to); err != nil || p != propName && to != propName {
+			return fileError(err)
+		}
+		return a.edited(nil)
 	}
 	return errors.New("unknown step")
 }
@@ -310,7 +324,12 @@ func (a *Agent) putFile(id, p string, replace bool) error {
 	if err != nil {
 		return err
 	}
-	defer os.Remove(src)
+	asks := false // then it stays, so saying yes doesn't mean sending it again
+	defer func() {
+		if !asks {
+			os.Remove(src)
+		}
+	}()
 	p, err = cleanPath(p)
 	if err != nil || p == "." {
 		return errors.New("that name can't be used")
@@ -321,6 +340,7 @@ func (a *Agent) putFile(id, p string, replace bool) error {
 	}
 	defer root.Close()
 	if fi, err := root.Lstat(p); err == nil && (!replace || !fi.Mode().IsRegular()) {
+		asks = !replace
 		return errors.New("something with that name is already there")
 	}
 	in, err := os.Open(src)
@@ -342,8 +362,12 @@ func (a *Agent) putFile(id, p string, replace bool) error {
 	}
 	if err != nil {
 		root.Remove(tmp)
+		return fileError(err)
 	}
-	return fileError(err)
+	if p == propName {
+		return a.edited(nil)
+	}
+	return nil
 }
 
 func (a *Agent) download(w http.ResponseWriter, r *http.Request, f *os.File, fi os.FileInfo) {
@@ -557,13 +581,14 @@ func (a *Agent) importWorld(ctx context.Context, id, name string) error {
 	if err != nil {
 		return err
 	}
-	defer os.Remove(src)
+	// With only the name to change, the upload stays for the next try.
 	if err := checkWorld(name); err != nil {
 		return err
 	}
 	if _, err := os.Lstat(filepath.Join(a.cfg.ServerDir, name)); err == nil {
 		return errors.New("there's already a folder with that name")
 	}
+	defer os.Remove(src)
 	z, err := zip.OpenReader(src)
 	if err != nil {
 		return errors.New("that isn't a .zip file")

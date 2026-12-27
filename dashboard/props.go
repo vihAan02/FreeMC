@@ -202,7 +202,9 @@ func (a *Agent) setProps(changes map[string]string) error {
 // A running server rewrites server.properties from memory now and then, for
 // instance when the whitelist is switched. So changes made while it runs are
 // also kept here and written again just before the next start.
-func (a *Agent) pendingFile() string { return filepath.Join(a.cfg.WorkDir, "pending.json") }
+func (a *Agent) pendingFile() string { return a.cfg.pendingFile() }
+
+func (c Config) pendingFile() string { return filepath.Join(c.WorkDir, "pending.json") }
 
 func (a *Agent) pending() map[string]string {
 	m := map[string]string{}
@@ -231,6 +233,26 @@ func (a *Agent) changeProps(changes map[string]string, running bool) error {
 			m[k] = v
 		} else {
 			delete(m, k) // or the next start would put the older value back
+		}
+	}
+	return a.savePending(m)
+}
+
+// edited follows a change that was made to server.properties itself, on the
+// Files page. What it says about a setting is newer than a value that still
+// waits, so that one mustn't come back at the next start. was is nil when the
+// whole file was replaced or taken away: then all of it is newer.
+func (a *Agent) edited(was map[string]string) error {
+	m, now := a.pending(), a.props()
+	for k := range m {
+		v, there := now[k]
+		if old, had := was[k]; was != nil && had == there && old == v {
+			continue
+		}
+		if there {
+			m[k] = v
+		} else {
+			delete(m, k)
 		}
 	}
 	return a.savePending(m)
