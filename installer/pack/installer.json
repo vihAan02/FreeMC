@@ -1,0 +1,8 @@
+{
+  "id": "my-server",
+  "memoryMB": 0,
+  "server": {
+    "name": "My Server",
+    "address": ""
+  }
+}
