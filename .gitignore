@@ -1,0 +1,27 @@
+.DS_Store
+
+# Built files
+/dashboard/deploy/bin/
+/dashboard/web/dist/
+/dashboard/web/public/
+/installer/installers/
+/demo/dist/
+node_modules/
+__pycache__/
+.vercel/
+
+# Notes about your own setup, which HANDOFF.md asks for
+handoff.local.md
+
+# Secrets
+.env
+.env.*
+*.key
+*.pem
+*.ppk
+id_rsa*
+id_ed25519*
+google_compute_engine*
+
+# Copies of a world, which hold players' names
+*.tar.gz

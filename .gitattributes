@@ -1,0 +1,3 @@
+# Linux runs these files, so a copy made on Windows keeps its line endings too.
+* text=auto eol=lf
+*.cmd -text
