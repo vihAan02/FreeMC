@@ -133,6 +133,7 @@ pack_tool() {
 python3 -I - "$1" "$PACK_FILE" "$PACK_DIR" "$SERVER_DIR/mods" "$CONF_DIR/pack-mods" "$MC_USER" <<'PYTHON'
 import hashlib, json, os, re, shutil, stat, sys
 step, pack_file, downloads, mods, list_file, owner = sys.argv[1:]
+folder = None
 # The same names that the dashboard takes. None of them can leave the folder.
 NAME = re.compile(r"[A-Za-z0-9\[(][A-Za-z0-9 ._+,'!&~()\[\]-]{0,180}\.jar")
 ADDRESS = re.compile(r"https://cdn\.modrinth\.com/[!-~]+")
@@ -167,12 +168,26 @@ def read_pack():
         stop("PACK isn't a modrinth.index.json for Fabric, or it's damaged.")
     return versions, wanted
 
+# The game's user could put a link in place of the mods folder at any moment.
+# So the folder is opened once, without following one, and every name of a mod
+# below is looked up in there.
+def open_mods():
+    server = os.open(os.path.dirname(mods), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    return os.open(os.path.basename(mods), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=server)
+
+def is_there(name):
+    try:
+        os.lstat(name, dir_fd=folder)
+        return True
+    except FileNotFoundError:
+        return False
+
 # Empty when there is no such file.
 def sha512(path):
-    if not os.path.lexists(path) or not stat.S_ISREG(os.lstat(path).st_mode):
+    if not is_there(path) or not stat.S_ISREG(os.lstat(path, dir_fd=folder).st_mode):
         return ""
     total = hashlib.sha512()
-    with open(path, "rb") as f:
+    with open(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder), "rb") as f:
         while part := f.read(1 << 20):
             total.update(part)
     return total.hexdigest()
@@ -180,7 +195,7 @@ def sha512(path):
 # The dashboard adds .disabled to a mod that you turn off. It stays off until
 # the pack brings another version of it.
 def places(name):
-    return [os.path.join(mods, name), os.path.join(mods, name + ".disabled")]
+    return [name, name + ".disabled"]
 
 def is_here(name, sha):
     return any(sha512(path) == sha for path in places(name))
@@ -225,16 +240,15 @@ def place(names):
         write_list(ours | added)
     # A rename leaves the old file open for a server that is still running.
     for name in names:
-        path = places(name)[0]
-        if os.path.lexists(path) and (sha512(path), name) not in ours:
-            os.replace(path, path + ".replaced")
+        if is_there(name) and (sha512(name), name) not in ours:
+            os.replace(name, name + ".replaced", src_dir_fd=folder, dst_dir_fd=folder)
             print(f"Kept your own {name} as {name}.replaced")
-        os.replace(os.path.join(downloads, name), path)
+        os.replace(os.path.join(downloads, name), name, dst_dir_fd=folder)
         print(f"Added {name}")
     for sha, name in sorted(ours - pack, key=lambda e: e[1]):
         for path in places(name):
             if sha512(path) == sha:
-                os.remove(path)
+                os.remove(path, dir_fd=folder)
                 print(f"Took out {name}")
     # The whole pack is here now. A mod that already was, such as an update from
     # the dashboard, goes on the list too, so that the next pack can replace it.
@@ -246,6 +260,7 @@ try:
     if step == "versions":
         print(*versions)
         sys.exit()
+    folder = open_mods()
     missing = [name for name in wanted if not is_here(name, wanted[name][0])]
     if step == "missing":
         for name in missing:
@@ -422,7 +437,23 @@ if ! id "$MC_USER" >/dev/null 2>&1; then
 getent group "$MC_USER" >/dev/null || groupadd --system "$MC_USER"
 useradd --system --gid "$MC_USER" --create-home --home-dir "$HOME_DIR" --shell /usr/sbin/nologin "$MC_USER"
 fi
-install -d -o "$MC_USER" -g "$MC_USER" -m 2775 "$HOME_DIR" "$SERVER_DIR" "$SERVER_DIR/mods"
+install -d -o "$MC_USER" -g "$MC_USER" -m 2775 "$HOME_DIR"
+# The game's user can put a link in place of anything in there, and root would
+# follow it anywhere on this machine. So root only hands over what's there,
+# which follows no links, and everything else is done as that user.
+as_game() { (cd / && runuser -u "$MC_USER" -- "$@"); }
+no_link() { [ ! -L "$1" ] || die "$1 is a link to another place, and I don't follow those. Look at what put it there, then move it away and run this again."; }
+# Writes stdin to a file of the game's.
+game_file() {
+no_link "$1"
+as_game sh -c 'umask 002; cat > "$1"' - "$1" || die "I couldn't write $1."
+}
+no_link "$SERVER_DIR"
+[ ! -e "$SERVER_DIR" ] || chown -R -h "$MC_USER:$MC_USER" "$SERVER_DIR"
+for folder in "$SERVER_DIR" "$SERVER_DIR/mods"; do
+no_link "$folder"
+as_game install -d -m 2775 "$folder" || die "$folder should be a folder, and it isn't one."
+done
 install -d -o root -g "$MC_USER" -m 0750 "$BACKUP_DIR"
 install -d -o root -g root -m 0755 "$CONF_DIR" "$LIB_DIR"
 
@@ -596,6 +627,7 @@ local kind=${1:-manual} waited=0 from=0 name status=0 old
 exec 9> /run/lock/mc-backup.lock
 flock -n 9 || die "another backup is still running."
 rm -f "$BACKUP_DIR"/.*.partial
+[ ! -L "$SERVER_DIR" ] || die "$SERVER_DIR is a link to another place, so there is nothing to back up in it."
 trap end_backup EXIT
 trap 'exit 1' INT TERM
 while [ "$(state)" = starting ] && [ "$waited" -lt 300 ]; do sleep 2; waited=$((waited + 2)); done
@@ -625,28 +657,32 @@ echo "Saved $BACKUP_DIR/$name ($(du -h "$BACKUP_DIR/$name" | cut -f 1))"
 
 # Goes back to one of the backups. The new files are unpacked in full
 # before the current ones are replaced, so a damaged backup changes nothing.
+# The game's user does all of it, because that user could put links in the way.
 restore_backup() {
 [ "$#" -eq 1 ] || die "name one backup from: minecraft backups"
 local name=$1 file=$BACKUP_DIR/$1 was_on=no work part from
 [[ $name =~ ^[a-z-]+-[0-9_-]+\.tar\.gz$ ]] && [ -f "$file" ] || die "there is no backup called $name."
 [ "$(state)" = stopped ] || was_on=yes
 make_backup before-restore
-work=$(mktemp -d /opt/minecraft/.restore-XXXXXX)
-if ! tar -C "$work" -xzf "$file" || [ ! -d "$work/server" ]; then
-rm -rf -- "$work"
+cd /
+work=$(as_server mktemp -d /opt/minecraft/.restore-XXXXXX)
+if ! as_server tar -C "$work" --delay-directory-restore -xzf - < "$file" || [ -L "$work/server" ] || [ ! -d "$work/server" ]; then
+as_server rm -rf -- "$work"
 die "that backup is damaged, so nothing was changed."
 fi
 systemctl stop minecraft.service
+/usr/local/lib/minecraft/fix-permissions
 # Backups leave out what Fabric can download again and the logs. Keep those.
 for part in .fabric libraries versions logs; do
-[ ! -e "$SERVER_DIR/$part" ] || [ -e "$work/server/$part" ] || mv "$SERVER_DIR/$part" "$work/server/$part"
+[ ! -e "$SERVER_DIR/$part" ] || [ -e "$work/server/$part" ] || as_server mv -T "$SERVER_DIR/$part" "$work/server/$part"
 done
-mv "$SERVER_DIR" "$work/replaced"
-mv "$work/server" "$SERVER_DIR"
-rm -rf -- "$work"
+as_server mv -T "$SERVER_DIR" "$work/replaced"
+as_server mv -T "$work/server" "$SERVER_DIR"
+as_server rm -rf -- "$work"
 /usr/local/lib/minecraft/fix-permissions
 echo "Restored $name"
-from=$(cat "$SERVER_DIR/.minecraft-version" 2>/dev/null || true)
+from=$(as_server cat "$SERVER_DIR/.minecraft-version" 2>/dev/null || true)
+[[ $from =~ ^[A-Za-z0-9._-]+$ ]] || from=""
 if [ -n "$from" ] && [ "$from" != "$(setting MC_VERSION)" ]; then
 echo "This backup is from Minecraft $from, so the server stays off until you run:"
 echo "sudo MC_VERSION=$from ALLOW_OLDER=yes bash setup.sh"
@@ -705,13 +741,23 @@ grep -Eqi '^[[:space:]]*eula[[:space:]]*=[[:space:]]*true' /opt/minecraft/server
 EULA
 
 # Files you upload belong to your own login. This hands them to the
-# server before each start.
+# server before each start. The game can leave links in there, and chmod as
+# root would follow the first one, so only chown runs as root: with -h it
+# follows none.
 install_file 0755 "$LIB_DIR/fix-permissions" <<'PERMISSIONS'
 #!/bin/sh
 set -e
+if [ -L /opt/minecraft/server ]; then
+echo "/opt/minecraft/server is a link to another place, so the server stays off. Look at what put it there." >&2
+exit 1
+fi
 chown -R -h minecraft:minecraft /opt/minecraft/server
+cd /
+# A file that someone uploads at this very moment isn't the game's yet. That's
+# no reason to keep the server off.
+setpriv --reuid=minecraft --regid=minecraft --init-groups sh -c '
 chmod -R u+rwX,g+rwX /opt/minecraft/server
-find /opt/minecraft/server -type d ! -perm -2000 -exec chmod g+s {} +
+find /opt/minecraft/server -type d ! -perm -2000 -exec chmod g+s {} +' || true
 PERMISSIONS
 
 # Runs inside tmux. It never restarts the server itself: when Java ends,
@@ -927,8 +973,9 @@ note "Backing up before the change from Minecraft $OLD_MC_VERSION to $MC_VERSION
 /usr/local/bin/minecraft backup before-update
 fi
 # A rename leaves the old file open for a server that is still running.
-install -o "$MC_USER" -g "$MC_USER" -m 0664 "$NEW_JAR" "$SERVER_DIR/.$JAR.new"
-mv -f "$SERVER_DIR/.$JAR.new" "$SERVER_DIR/$JAR"
+as_game rm -f "$SERVER_DIR/.$JAR.new"
+game_file "$SERVER_DIR/.$JAR.new" < "$NEW_JAR"
+as_game mv -f -T "$SERVER_DIR/.$JAR.new" "$SERVER_DIR/$JAR" || die "I couldn't put Fabric's server file in place."
 rm -f "$NEW_JAR"
 CHANGED=1
 note "Installed the Fabric server."
@@ -980,7 +1027,7 @@ python3 -Ic 'import sys; print("".join(c if " " <= c <= "~" and c != "\\" else "
 }
 MOTD=$(escaped "$SERVER_NAME")
 LEVEL_SEED=$(escaped "$SEED")
-cat > "$SERVER_DIR/server.properties" <<PROPERTIES
+game_file "$SERVER_DIR/server.properties" <<PROPERTIES
 max-players=$MAX_PLAYERS
 white-list=true
 enforce-whitelist=true
@@ -992,13 +1039,13 @@ elif [ -n "$SEED" ]; then
 note "SEED wasn't used, because server.properties was here already."
 fi
 if [ ! -e "$SERVER_DIR/eula.txt" ]; then
-cat > "$SERVER_DIR/eula.txt" <<'EULA'
+game_file "$SERVER_DIR/eula.txt" <<'EULA'
 # Read Minecraft's EULA at https://aka.ms/MinecraftEULA
 # If you agree to it, change false to true on the next line.
 eula=false
 EULA
 fi
-echo "$MC_VERSION" > "$SERVER_DIR/.minecraft-version"
+game_file "$SERVER_DIR/.minecraft-version" <<< "$MC_VERSION"
 "$LIB_DIR/fix-permissions"
 
 # ---------------- Firewall ----------------
