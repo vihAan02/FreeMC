@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>The preview card</title>
+<link rel="icon" href="/installer/site/icon.svg">
+<!-- render.mjs puts the two pictures in, taken from the real demos. -->
+<style>
+  @font-face { font-family: Geist; src: url(/installer/site/geist.woff2) format("woff2"); font-weight: 100 900; }
+  :root { --line: #2a2a2a; --ink: #ededed; --soft: #a1a1a1; --green: #62c073; }
+  * { box-sizing: border-box; margin: 0; min-width: 0; }
+  body { width: 1280px; height: 640px; background: #0a0a0a; color: var(--ink); font: 500 20px/1.4 Geist, sans-serif; -webkit-font-smoothing: antialiased; display: grid; grid-template-columns: 604px 676px; overflow: hidden; }
+  .say { padding-left: 64px; display: flex; flex-direction: column; justify-content: center; }
+  .name { display: flex; align-items: center; gap: 18px; font-size: 42px; line-height: 56px; letter-spacing: -.02em; } .name img { width: 56px; border-radius: 9px; }
+  h1 { font-size: 66px; line-height: 70px; font-weight: 600; letter-spacing: -.045em; margin: 22px 0 0 -2px; }
+  h1 b { display: block; font-size: 204px; line-height: 164px; font-weight: 700; letter-spacing: -.02em; margin: 8px 0 22px -7px; } h1 em { font-style: normal; color: var(--green); }
+  .say p { font-size: 34px; line-height: 46px; font-weight: 400; letter-spacing: -.01em; color: var(--soft); margin-top: 14px; }
+  .pic { position: relative; border-left: 1px solid var(--line); background: #000 radial-gradient(#2b2b2b 1.6px, transparent 1.6px) 0 0 / 26px 26px; }
+  .pic img { position: absolute; border: 1px solid #333; border-radius: 16px; }
+  #dash { left: 40px; top: 40px; width: 500px; } #app { right: 40px; bottom: 40px; width: 510px; box-shadow: 0 0 40px 10px #000c; }
+</style>
+<div class="say">
+  <div class="name"><img src="/installer/site/icon.svg" alt="">FreeMC</div>
+  <h1>Your own <b>24/7</b> Minecraft server for <em>free</em></h1>
+  <p>Set up with your coding agent</p>
+</div>
+<div class="pic"><img id="dash" alt=""><img id="app" alt=""></div>
+</html>
