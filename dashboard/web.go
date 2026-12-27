@@ -149,7 +149,7 @@ func (w *Web) handler() http.Handler {
 	for _, p := range []string{
 		"GET /players", "GET /props", "GET /worlds", "GET /worlds/download", "GET /files", "GET /files/text", "GET /files/download",
 		"GET /logs", "GET /logs/read", "GET /mods", "GET /mods/search", "GET /mods/updates", "GET /pack", "GET /pack/files", "GET /installer/download",
-		"GET /backups", "GET /backups/download", "POST /upload", "POST /files/text", "POST /files/mkdir", "POST /files/rename", "POST /files/put",
+		"GET /backups", "GET /backups/download", "POST /upload", "POST /files/text", "POST /files/mkdir", "POST /files/put",
 		"POST /worlds/import", "POST /mods/add", "POST /mods/enable", "POST /mods/install", "POST /mods/update", "POST /mods/drop", "POST /pack/server",
 	} {
 		in.HandleFunc(p, w.forward)
@@ -173,6 +173,7 @@ func (w *Web) handler() http.Handler {
 	in.HandleFunc("POST /worlds/renew", w.renewWorld)
 	in.HandleFunc("POST /worlds/delete", w.deleteWorld)
 	in.HandleFunc("POST /files/delete", w.deleteFile)
+	in.HandleFunc("POST /files/rename", w.renameFile)
 	in.HandleFunc("POST /mods/remove", w.removeMod)
 	in.HandleFunc("POST /installer/build", w.buildNow)
 	in.HandleFunc("POST /backup", w.backupNow)
@@ -1073,12 +1074,44 @@ func (w *Web) deleteWorld(rw http.ResponseWriter, r *http.Request) {
 		reply(rw, nil, errors.New("The server uses this world. Switch to another one first."))
 		return
 	}
+	if !s.off() && strings.EqualFold(in.Name, s.Server.Opened) {
+		reply(rw, nil, errors.New("The running server still has this world open. Restart the server first."))
+		return
+	}
 	if !confirmed(rw, in.Confirm, Ask{Title: "Delete " + in.Name + "?", Action: "Delete world", Danger: true,
 		Body: "Everything built in it is gone for good, except in backups made while it was there."}) {
 		return
 	}
 	log.Printf("delete world %q (%s)", in.Name, who(r))
 	reply(rw, ok, w.call(r.Context(), "POST", "/worlds/delete", in, nil))
+}
+
+var errInUse = errors.New("The running server is using this. Stop the server first.")
+
+// uses is true for what a running server has open. That's the world it opened
+// when it started, and to be safe also the one that's set for the next start.
+func (s State) uses(p string) bool {
+	if s.Server == nil || s.off() {
+		return false
+	}
+	top, _, _ := strings.Cut(p, "/")
+	return top == s.Server.World || top == s.Server.Opened || p == "libraries" || p == "versions"
+}
+
+func (w *Web) renameFile(rw http.ResponseWriter, r *http.Request) {
+	var in struct{ Path, To string }
+	if !decode(rw, r, &in) {
+		return
+	}
+	if p, err := cleanPath(in.Path); err != nil || p == "." {
+		reply(rw, nil, errors.New("That can't be renamed."))
+		return
+	} else if w.state(r.Context(), 0).uses(p) {
+		reply(rw, nil, errInUse)
+		return
+	}
+	log.Printf("rename %q to %q (%s)", in.Path, in.To, who(r))
+	reply(rw, ok, w.call(r.Context(), "POST", "/files/rename", map[string]string{"path": in.Path, "to": in.To}, nil))
 }
 
 func (w *Web) deleteFile(rw http.ResponseWriter, r *http.Request) {
@@ -1091,12 +1124,9 @@ func (w *Web) deleteFile(rw http.ResponseWriter, r *http.Request) {
 		reply(rw, nil, errors.New("That can't be deleted."))
 		return
 	}
-	s := w.state(r.Context(), 0)
-	if s.Server != nil && s.Phase != "stopped" && s.Phase != "crashed" {
-		if top, _, _ := strings.Cut(p, "/"); top == s.Server.World || p == "libraries" || p == "versions" {
-			reply(rw, nil, errors.New("The running server is using this. Stop the server first."))
-			return
-		}
+	if w.state(r.Context(), 0).uses(p) {
+		reply(rw, nil, errInUse)
+		return
 	}
 	body := "It's gone for good, except in backups that already have it."
 	var inside []FileInfo

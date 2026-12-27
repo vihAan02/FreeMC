@@ -33,6 +33,7 @@ type Agent struct {
 
 	mu       sync.Mutex
 	atStart  string // the mods the running server loaded
+	opened   string // and the world it opened, if its log doesn't say
 	sizes    map[string]*sizeNote
 	missing  []string          // mods Modrinth doesn't know
 	named    map[string]string // what mods are called, by project
@@ -40,6 +41,7 @@ type Agent struct {
 	pinged   *Ping
 	pingedAt time.Time
 
+	noteMu  sync.Mutex // one writer of the note about the start at a time
 	release release
 	listMu  sync.Mutex // one writer of the installer's list at a time
 
@@ -62,6 +64,7 @@ type AgentState struct {
 	Minecraft   string       `json:"minecraft"`
 	Loader      string       `json:"loader"`
 	World       string       `json:"world"`
+	Opened      string       `json:"opened"`  // the world that the last start opened
 	NoWorld     bool         `json:"noWorld"` // the next start makes it
 	WorldBytes  int64        `json:"worldBytes"`
 	DiskTotal   int64        `json:"diskTotal"`
@@ -116,6 +119,7 @@ func runAgent(cfg Config) error {
 	}
 	a.tail.onNewLog = a.serverStarted
 	a.tail.onJoin = a.joined
+	a.tail.onGuard = a.guarded
 	go a.tail.run()
 	go a.watchMods()
 	go a.watchReleases()
@@ -495,7 +499,11 @@ func (a *Agent) state() AgentState {
 	}
 	a.mu.Lock()
 	start := a.atStart
+	s.Opened = a.opened
 	a.mu.Unlock()
+	if logs.Level != "" {
+		s.Opened = logs.Level
+	}
 	s.ModsChanged = start != "" && start != a.mods.fingerprint()+"."
 	if last := a.rest.last(); last != nil && last.Name != "in progress" {
 		s.Restore = last
@@ -562,26 +570,51 @@ func motd(s string) string {
 	return s
 }
 
-// serverStarted remembers which mods this run of the server loaded. The note
-// is kept on disk, tied to the log file, so it survives our own restarts.
+// serverStarted remembers which mods this run of the server loaded and which
+// world it opened. The note is kept on disk, tied to the log file, so it
+// survives our own restarts. A log that starts over at midnight belongs to the
+// same run, and so does the note.
 func (a *Agent) serverStarted() {
+	a.noteMu.Lock()
+	defer a.noteMu.Unlock()
 	a.tail.mu.Lock()
-	id := strconv.FormatUint(a.tail.inode, 10) + "|" + a.tail.first
+	id, fresh := strconv.FormatUint(a.tail.inode, 10)+"|"+a.tail.first, a.tail.fresh
 	a.tail.mu.Unlock()
+	if !fresh {
+		id += "|goes on"
+	}
 	path := filepath.Join(a.cfg.WorkDir, "mods-at-start.json")
-	var note struct{ Log, Mods string }
-	if b, err := os.ReadFile(path); err == nil && json.Unmarshal(b, &note) == nil && note.Log == id {
-		a.mu.Lock()
-		a.atStart = note.Mods
-		a.mu.Unlock()
+	var note struct{ Log, Mods, World string }
+	if b, err := os.ReadFile(path); err != nil || json.Unmarshal(b, &note) != nil {
+		note.Mods = ""
+	}
+	if note.Log != id {
+		if fresh || note.Mods == "" {
+			note.Mods, note.World = a.mods.fingerprint()+".", a.level()
+		}
+		note.Log = id
+		b, _ := json.Marshal(note)
+		os.WriteFile(path, b, 0o600)
+	}
+	a.mu.Lock()
+	a.atStart, a.opened = note.Mods, note.World
+	a.mu.Unlock()
+}
+
+// guarded runs when the console says that the whitelist is on or off now. An
+// older choice on the Properties page may still wait for a restart, and would
+// undo it then. When the whitelist was on already, the server writes nothing,
+// so the file gets it from here.
+func (a *Agent) guarded(on bool) {
+	a.busy.Lock()
+	defer a.busy.Unlock()
+	v := strconv.FormatBool(on)
+	if _, waits := a.pending()["white-list"]; !waits && a.props()["white-list"] == v {
 		return
 	}
-	note.Log, note.Mods = id, a.mods.fingerprint()+"."
-	b, _ := json.Marshal(note)
-	os.WriteFile(path, b, 0o600)
-	a.mu.Lock()
-	a.atStart = note.Mods
-	a.mu.Unlock()
+	if err := a.changeProps(map[string]string{"white-list": v}, false); err != nil {
+		log.Printf("couldn't note that the whitelist is %s: %v", map[bool]string{true: "on", false: "off"}[on], err)
+	}
 }
 
 // The helpers below are shared by both processes.

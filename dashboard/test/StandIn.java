@@ -117,6 +117,13 @@ public class StandIn {
                     case "leave" -> leave(rest, "Disconnected");
                     case "chat" -> { var p = rest.split(" ", 2); say("<" + p[0] + "> " + p[1]); }
                     case "raw" -> { System.out.println(rest); log.println(rest); }
+                    case "midnight" -> { // the log starts over, and the server goes on
+                        try {
+                            log.close(); Files.move(DIR.resolve("logs/latest.log"), DIR.resolve("logs/midnight.log"), StandardCopyOption.REPLACE_EXISTING);
+                            log = new PrintWriter(new FileWriter("logs/latest.log"), true);
+                        } catch (IOException e) { throw new UncheckedIOException(e); }
+                        say("ThreadedAnvilChunkStorage (world): All chunks are saved");
+                    }
                     case "lag" -> out("Server thread", "WARN", "Can't keep up! Is the server overloaded? Running 2345ms or 46 ticks behind");
                     case "error" -> out("Server thread", "ERROR", "Encountered an unexpected exception\njava.lang.NullPointerException: something was null\n\tat net.example.Mod.tick(Mod.java:12)");
                     case "crash" -> { out("Server thread", "ERROR", "This crash report has been saved to: crash-reports/crash.txt"); Runtime.getRuntime().halt(1); }
@@ -172,6 +179,7 @@ public class StandIn {
         // Chunky counts as loaded when its jar has the usual name, so a jar with
         // another name plays one that didn't load.
         try (var mods = Files.newDirectoryStream(DIR.resolve("mods"), "[Cc]hunky*.jar")) { chunky = mods.iterator().hasNext(); } catch (NoSuchFileException e) { }
+        say("Preparing level \"" + props.getProperty("level-name") + "\"");
         var world = DIR.resolve(props.getProperty("level-name"));
         Files.createDirectories(world.resolve("region"));
         if (!Files.exists(world.resolve("level.dat")) && props.getProperty("level-seed", "").equals("crash")) { out("Server thread", "ERROR", "Encountered an unexpected exception"); Runtime.getRuntime().halt(1); }

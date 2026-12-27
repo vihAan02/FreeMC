@@ -340,7 +340,23 @@ pages.worlds = (page) => {
   const make = async () => { const f = await askWorld({ title: "New world", fields: [{ name: "name", label: "Name", max: 60 }], action: "Continue" }); return f && act("/worlds/use", { ...f, new: true }); };
   // An older helper only says that it can't, so there's nothing to fill in.
   const renew = async (w) => { const f = oldHelper() ? {} : await askWorld({ title: "Regenerate " + w.name, body: "The server makes this world again from the start. The old one stays on this page, so you can switch back to it.", action: "Continue" }); return f && act("/worlds/renew", f); };
-  const bring = (f) => send(f, info, async (id) => { const n = await ask({ title: "Import a world", body: "It's added beside your other worlds. Nothing is replaced.", fields: [{ name: "name", label: "Name", value: f.name.replace(/\.zip$/i, ""), max: 60 }], action: "Import" }); if (n && (await act("/worlds/import", { upload: id, name: n.name }, n.name + " is imported."))) read(); });
+  // The helper only takes plain names. When it refuses one, or it's taken, the
+  // upload is still there, so only the name is asked for again.
+  const named = (file) => file.replace(/\.zip$/i, "").replace(/[^A-Za-z0-9 _.-]+/g, " ").replace(/\s+/g, " ").replace(/^[ _.-]+/, "").slice(0, 60).replace(/[ .]+$/, "") || "world";
+  const bring = (f) => send(f, info, async (id) => {
+    let value = named(f.name), body = "It's added beside your other worlds. Nothing is replaced.";
+    for (;;) {
+      const n = await ask({ title: "Import a world", body, fields: [{ name: "name", label: "Name", value, max: 60 }], action: "Import" });
+      if (!n) return;
+      value = n.name.trim();
+      try { await api("/worlds/import", { upload: id, name: value }); } catch (e) {
+        if (!/world names|already/.test(e.message)) throw e;
+        body = e.message[0].toUpperCase() + e.message.slice(1) + ". Pick another name.";
+        continue;
+      }
+      toast(value + " is imported."); refresh.now(); return read();
+    }
+  });
   put(page, card("Worlds", [info, pickFile("Import a .zip", ".zip", bring), button("New world", doing(make), { class: "main" })], list));
   read();
   // A start can make the world well after the change that asked for it.
@@ -374,6 +390,8 @@ pages.properties = (page) => {
 };
 
 // ---- Files ----
+// A draft keeps the stamp of the file it was made from, so that saving it later
+// can't overwrite a newer version without a word.
 const edits = {};
 pages.files = (page, path) => {
   const at = (n) => (path ? path + "/" : "") + n, enc = encodeURIComponent, hash = (p) => "#/files/" + p.split("/").map(enc).join("/");
@@ -388,9 +406,12 @@ pages.files = (page, path) => {
   const read = () => load(list, "/files?path=" + enc(path), folder);
   const editor = async () => {
     const d = await api("/files/text?path=" + enc(path));
-    const t = el("textarea", { class: "code", spellcheck: "false", "aria-label": path, value: edits[path] ?? d.text, oninput: () => { edits[path] = t.value; s.disabled = false; } });
-    const s = button("Save", doing(() => act("/files/text", { path, text: t.value, was: d.was }, "Saved."), () => { delete edits[path]; open(); }), { class: "main", disabled: !(path in edits) });
-    put(page, el("section", { class: "card" }, head(path in edits && button("Discard", () => { delete edits[path]; open(); }), button("Download", () => download("/files/download?path=" + enc(path), parts.at(-1))), s), t));
+    const mine = edits[path], was = mine?.was ?? d.was;
+    const t = el("textarea", { class: "code", spellcheck: "false", "aria-label": path, value: mine?.text ?? d.text, oninput: () => { edits[path] = { text: t.value, was }; s.disabled = drop.hidden = false; } });
+    const s = button("Save", doing(() => act("/files/text", { path, text: t.value, was }, "Saved."), () => { delete edits[path]; open(); }), { class: "main", disabled: !mine });
+    const drop = button("Discard", () => { delete edits[path]; open(); }, { hidden: !mine });
+    info.textContent = was === d.was ? "" : "This file changed on the server after you started. Copy what you need, then press Discard to see the newer version.";
+    put(page, el("section", { class: "card" }, head(drop, button("Download", () => download("/files/download?path=" + enc(path), parts.at(-1))), s), t));
   };
   const add = (f) => send(f, info, async (id) => { const p = { upload: id, path: at(f.name) }; let r; try { r = await api("/files/put", p); } catch (e) { if (!/already/.test(e.message)) throw e; if (!(await ask({ title: `Replace ${f.name}?`, body: "There's already a file with that name here.", action: "Replace", danger: true }))) return; r = await api("/files/put", { ...p, replace: true }); } toast(f.name + " is uploaded."); read(); });
   const open = () => {
