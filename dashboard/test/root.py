@@ -61,9 +61,11 @@ sh(f"rm -rf {SRV}/fromroot {SRV}/link")
 # restore
 sh("rm -f /etc/cron.d/planted"); running()
 sh(f"echo first > {SRV}/world/mark; echo keep > {SRV}/libraries.txt; minecraft backup manual"); name = sh("ls -t /opt/backups 2>/dev/null | grep ^manual | head -1") or sh("minecraft backups | grep manual | tail -1 | cut -d' ' -f1")
-sh(f"echo second > {SRV}/world/mark"); r = sh(f"minecraft restore {name}; echo exit $?")
+sh(f"echo second > {SRV}/world/mark"); post("/props", {"changes": {"level-name": "other", "white-list": "false"}}); check("two settings wait for a restart", state()["server"]["pending"])
+r = sh(f"minecraft restore {name}; echo exit $?")
 check("restore from the command line works", r.endswith("exit 0") and sh(f"cat {SRV}/world/mark") == "first" and sh(f"stat -c '%U %a' {SRV} {SRV}/world/mark") == "minecraft 2775\nminecraft 664" and sh(f"ls {SRV}/logs") != "" and "No such" in sh("ls -d /opt/minecraft/.restore-*"), r[-300:])
 check("and the server is back", running()["phase"] == "running")
+s, r = post("/power", {"action": "restart"}); time.sleep(1); st = running(); check("settings that waited before a restore don't come back after it", s == 200 and st["server"]["world"] == "world" and "white-list=true" in sh(f"cat {SRV}/server.properties"), (r, st["server"]["world"]))
 # While the server stops, the game's user swaps the unpacked files for a folder of
 # its own, with a link where the current files are about to go.
 subprocess.Popen(["docker", "exec", "-u", "minecraft", os.environ["BOX"], "bash", "-c", "for i in $(seq 3000); do if [ $(systemctl show -p ActiveState --value minecraft) = deactivating ]; then for d in /opt/minecraft/.restore-*; do mv $d /opt/minecraft/moved && mkdir -p $d/server && ln -s /root/private $d/replaced && echo $d > /tmp/swapped; done; exit; fi; sleep .01; done"]); time.sleep(.5)
