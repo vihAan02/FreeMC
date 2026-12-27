@@ -208,6 +208,16 @@ func carryOver(from, to string) {
 	}
 }
 
+// settle finishes a swap of the whole folder. The settings came along with it,
+// so what still waited for a restart belongs to the folder that's gone.
+func (r restorer) settle(from, to string) error {
+	carryOver(from, to)
+	if err := os.Remove(r.cfg.pendingFile()); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
 func (r restorer) target(scope, level string) string {
 	if scope == "world" {
 		return filepath.Join(r.cfg.ServerDir, level)
@@ -271,7 +281,9 @@ func (r restorer) swap(fresh, scope, level string) error {
 		return fmt.Errorf("the backup couldn't be put in place, so nothing changed: %w", err)
 	}
 	if scope == "all" {
-		carryOver(aside, target)
+		if err := r.settle(aside, target); err != nil {
+			return err
+		}
 	}
 	if err := os.RemoveAll(r.previous()); err != nil {
 		return err
@@ -301,7 +313,9 @@ func (r restorer) recover() error {
 	if _, err := os.Lstat(aside); err == nil {
 		// Both exist, so the swap itself finished. Keep the old copy.
 		if scope == "all" {
-			carryOver(aside, target)
+			if err := r.settle(aside, target); err != nil {
+				return err
+			}
 		}
 		if err := os.RemoveAll(r.previous()); err != nil {
 			return err

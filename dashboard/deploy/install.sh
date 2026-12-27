@@ -141,10 +141,19 @@ chmod 0644 /etc/polkit-1/rules.d/50-mcdash.rules
 
 systemctl daemon-reload
 
-# Oracle's Ubuntu images refuse everything but SSH until told otherwise.
-if command -v iptables >/dev/null && iptables -S INPUT 2>/dev/null | grep -q REJECT; then
+# Ubuntu's own firewall, the way server/setup.sh opens the game's port. Oracle's
+# images refuse everything but SSH until told otherwise.
+if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q '^Status: active'; then
+  ufw allow 8443/tcp >/dev/null
+elif command -v iptables >/dev/null && iptables -S INPUT 2>/dev/null | grep -Eq '^-P INPUT DROP|-j (REJECT|DROP)'; then
   iptables -C INPUT -p tcp --dport 8443 -j ACCEPT 2>/dev/null || iptables -I INPUT -p tcp --dport 8443 -j ACCEPT
-  [ -d /etc/iptables ] && iptables-save > /etc/iptables/rules.v4
+  if command -v netfilter-persistent >/dev/null; then
+    netfilter-persistent save >/dev/null 2>&1
+  elif [ -f /etc/iptables/rules.v4 ]; then
+    iptables-save > /etc/iptables/rules.v4
+  else
+    echo "Port 8443 is open until the next restart of this machine. Install iptables-persistent and run this again to keep it."
+  fi
 fi
 
 known=$(cat /var/lib/mcdash/address 2>/dev/null || true)

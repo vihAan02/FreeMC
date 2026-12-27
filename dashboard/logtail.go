@@ -35,6 +35,8 @@ type Tailer struct {
 	lines    []Line
 	next     int64
 	first    string // the first line of the current log file
+	fresh    bool   // the log starts with the start of a server
+	news     bool   // the two above changed, so onNewLog is due
 	file     *os.File
 	inode    uint64
 	offset   int64
@@ -43,11 +45,13 @@ type Tailer struct {
 	stopping bool
 	mc       string
 	loader   string
+	level    string // the world that this run of the server opened
 	online   map[string]time.Time
 	lag      []time.Time
 	lastErr  string
 	onNewLog func()
 	onJoin   func(name string) // only for joins that happen while watching
+	onGuard  func(on bool)     // the whitelist was switched while watching
 
 	scan *scanClock
 }
@@ -60,10 +64,13 @@ var (
 	reLine    = regexp.MustCompile(`^\[(\d\d):(\d\d):(\d\d)\] \[([^\]]+)/([A-Z]+)\](?: \([^)]*\))?: (.*)$`)
 	reFabric  = regexp.MustCompile(`^Loading Minecraft (\S+) with Fabric Loader (\S+)`)
 	reVersion = regexp.MustCompile(`^Starting minecraft server version (.+)$`)
-	reDone    = regexp.MustCompile(`^Done \([\d.,]+m?s\)!`)
-	reJoin    = regexp.MustCompile(`^([A-Za-z0-9_]{1,16}) joined the game$`)
-	reLeave   = regexp.MustCompile(`^([A-Za-z0-9_]{1,16}) left the game$`)
-	reANSI    = regexp.MustCompile("\x1b\\[[0-9;?]*[ -/]*[@-~]")
+	reLevel   = regexp.MustCompile(`^Preparing level "(.+)"$`)
+	// Said to the console, or about an operator who did it in the game.
+	reGuard = regexp.MustCompile(`^(?:\[[A-Za-z0-9_]{1,16}: )?Whitelist is (?:now|already) turned (on|off)\]?$`)
+	reDone  = regexp.MustCompile(`^Done \([\d.,]+m?s\)!`)
+	reJoin  = regexp.MustCompile(`^([A-Za-z0-9_]{1,16}) joined the game$`)
+	reLeave = regexp.MustCompile(`^([A-Za-z0-9_]{1,16}) left the game$`)
+	reANSI  = regexp.MustCompile("\x1b\\[[0-9;?]*[ -/]*[@-~]")
 )
 
 // cleanLine drops colour codes and control characters and caps the length.
@@ -126,6 +133,9 @@ func (t *Tailer) parse(text string, at time.Time) {
 		return
 	}
 	level, msg := m[5], m[6]
+	if !t.fresh && startsServer(msg) {
+		t.begin() // something else got into the log before it
+	}
 	if t.scan != nil {
 		sec := atoi(m[1])*3600 + atoi(m[2])*60 + atoi(m[3])
 		t.scan.see(sec)
@@ -145,6 +155,10 @@ func (t *Tailer) parse(text string, at time.Time) {
 	case strings.HasPrefix(msg, "Starting minecraft server version "):
 		if v := reVersion.FindStringSubmatch(msg); v != nil && t.mc == "" {
 			t.mc = v[1]
+		}
+	case strings.HasPrefix(msg, "Preparing level "):
+		if v := reLevel.FindStringSubmatch(msg); v != nil {
+			t.level = v[1]
 		}
 	case reDone.MatchString(msg):
 		t.ready, t.stopping = true, false
@@ -170,8 +184,25 @@ func (t *Tailer) parse(text string, at time.Time) {
 			})
 		} else if v := reLeave.FindStringSubmatch(msg); v != nil {
 			delete(t.online, v[1])
+		} else if v := reGuard.FindStringSubmatch(msg); v != nil && t.scan == nil && t.onGuard != nil {
+			go t.onGuard(v[1] == "on")
 		}
 	}
+}
+
+func startsServer(msg string) bool {
+	return strings.HasPrefix(msg, "Loading Minecraft ") || strings.HasPrefix(msg, "Starting minecraft server version ")
+}
+
+// begin forgets the run of the server before this one. At midnight the game
+// starts a new log too and simply goes on, so a new file alone doesn't mean
+// that the server started. One that does start logs from its main thread,
+// which is gone once it runs.
+func (t *Tailer) begin() {
+	t.fresh, t.news = true, true
+	t.ready, t.stopping, t.mc, t.loader, t.level, t.lastErr = false, false, "", "", "", ""
+	t.online = map[string]time.Time{}
+	t.lag = nil
 }
 
 func atoi(s string) int {
@@ -184,8 +215,11 @@ func atoi(s string) int {
 
 func (t *Tailer) add(text string, at time.Time) {
 	text = cleanLine(text)
-	if t.first == "" {
-		t.first = text
+	if t.first == "" && text != "" {
+		t.first, t.news = text, true
+		if m := reLine.FindStringSubmatch(text); m != nil && (m[4] == "main" || m[4] == "ServerMain" || startsServer(m[6])) {
+			t.begin()
+		}
 	}
 	t.parse(text, at)
 	t.lines = append(t.lines, Line{t.next, text})
@@ -212,10 +246,14 @@ func (t *Tailer) poll() {
 	inode := fi.Sys().(*syscall.Stat_t).Ino
 	if t.file == nil || inode != t.inode || fi.Size() < t.offset {
 		t.reopen(fi, inode)
-		return
-	}
-	if fi.Size() > t.offset {
+	} else if fi.Size() > t.offset {
 		t.read(time.Now(), 4<<20)
+	}
+	if t.news {
+		t.news = false
+		if t.onNewLog != nil {
+			go t.onNewLog()
+		}
 	}
 }
 
@@ -225,13 +263,13 @@ func (t *Tailer) reopen(fi os.FileInfo, inode uint64) {
 		return
 	}
 	if t.file != nil {
+		// The last lines of the old log, such as someone who just left.
+		for inode != t.inode && t.read(time.Now(), 4<<20) {
+		}
 		t.file.Close()
 	}
 	t.file, t.inode, t.offset, t.partial = f, inode, 0, ""
-	t.first = ""
-	t.ready, t.stopping, t.mc, t.loader, t.lastErr = false, false, "", "", ""
-	t.online = map[string]time.Time{}
-	t.lag = nil
+	t.first, t.fresh = "", false
 	if fi.Size() > maxScanSize {
 		t.offset = fi.Size() - maxScanSize
 	}
@@ -243,9 +281,6 @@ func (t *Tailer) reopen(fi os.FileInfo, inode uint64) {
 	}
 	t.scan.finish(fi.ModTime())
 	t.scan = nil
-	if t.onNewLog != nil {
-		go t.onNewLog()
-	}
 	t.notify()
 }
 
@@ -320,6 +355,7 @@ func (t *Tailer) last() int64 {
 type logSummary struct {
 	Ready, Stopping   bool
 	Minecraft, Loader string
+	Level             string
 	Online            map[string]time.Time
 	LagHour           int
 	LastError         string
@@ -340,5 +376,5 @@ func (t *Tailer) summary() logSummary {
 	for k, v := range t.online {
 		online[k] = v
 	}
-	return logSummary{t.ready, t.stopping, t.mc, t.loader, online, len(kept), t.lastErr}
+	return logSummary{t.ready, t.stopping, t.mc, t.loader, t.level, online, len(kept), t.lastErr}
 }
