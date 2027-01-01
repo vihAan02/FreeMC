@@ -22,8 +22,8 @@ a time. Run what you can yourself, and check each step before the next one.
 
 Ask me before you create a machine, open a port, install something on my computer or
 delete anything. Bank cards, passwords, the terms of Google and Minecraft, and the
-secret line that starts with mcd1. are mine alone. Tell me when it's my turn, and never
-ask me to paste any of those here.
+secret line that starts with mcd1. are mine alone and stay out of this chat. Tell me
+when it's my turn.
 ```
 
 ## Rules for the agent
