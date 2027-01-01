@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "redirects": [
+    { "source": "/windows", "destination": "https://github.com/OWNER/REPO/releases/latest/download/my-server-installer.exe", "permanent": false },
+    { "source": "/mac", "destination": "https://github.com/OWNER/REPO/releases/latest/download/my-server-installer.dmg", "permanent": false },
+    { "source": "/my-server.mrpack", "destination": "https://github.com/OWNER/REPO/releases/latest/download/my-server.mrpack", "permanent": false },
+    { "source": "/latest.json", "destination": "https://github.com/OWNER/REPO/releases/latest/download/latest.json", "permanent": false }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Robots-Tag", "value": "noindex" }
+      ]
+    }
+  ]
+}

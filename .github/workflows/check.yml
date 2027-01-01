@@ -1,0 +1,31 @@
+# The quick checks. release.yml has the installer's own.
+name: Check
+
+on:
+  push:
+    branches: [main]
+    # The dashboard changes this folder, and release.yml checks it.
+    paths-ignore: ["installer/pack/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Names and addresses fit together
+        run: node setup.mjs --check
+      - name: Scripts can be read
+        run: git ls-files '*.sh' | xargs -n 1 bash -n
+      - name: No secrets
+        run: |
+          if git grep -nIE 'mcd1\.[A-Za-z0-9_-]{100,}|github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY'; then
+            echo "Take these out, and make new ones: this repository is public."
+            exit 1
+          fi
