@@ -26,7 +26,7 @@ secret line that starts with mcd1. are mine alone. Tell me when it's my turn, an
 ask me to paste any of those here.
 ```
 
-It takes about an hour. You need a Google account that's new to Google Cloud, a bank card for its sign-up, free accounts at GitHub and Vercel, and Minecraft: Java Edition.
+You need a Google account that's new to Google Cloud, a bank card for its sign-up, free accounts at GitHub and Vercel, and Minecraft: Java Edition.
 
 <picture><source media="(max-width: 600px)" srcset="docs/steps-phone.png"><img src="docs/steps.png" alt="What happens after you send it. 1, you send the prompt, and it asks for a name, a seed, where you live and how many play. 2, you sign up at Google. 3, the agent builds the server, and asks before it makes a machine or opens a port. 4, you accept Minecraft's EULA. 5, you put two pages online at Vercel, and the agent checks them. 6, your friends open one page, press Install, and play."></picture>
 
