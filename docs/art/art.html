@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The README's pictures</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- render.mjs takes a picture of each <section>. The styles are the friends' page's and the demos'. -->
+<link rel="icon" href="/installer/site/icon.svg">
+<link rel="stylesheet" href="/demo/dist/demo.css">
+<style>
+  html, body { background: transparent; } body { width: 860px; font-size: 15px; } main.art { max-width: none; padding: 0; gap: 40px; }
+  .card > h2 { font-size: 15px; } h1 { font-size: 40px; line-height: 46px; } .hero p { font-size: 16px; }
+  .name { display: flex; align-items: center; gap: 10px; font-weight: 500; margin-bottom: 14px; } .name img { width: 24px; height: 24px; border-radius: 4px; }
+  .home .block { width: 290px; margin: -36px -20px -36px 0; } .home .block { grid-row: 1 / 5; } 
+  .try { width: 273px; } .try .pic { border-width: 0 0 1px; border-radius: 0; } .try div.what { padding: 14px 16px 16px; } .try p { color: var(--soft); margin: 4px 0 14px; font-size: 14px; min-height: 42px; } .try .btn { height: 36px; width: 100%; font-size: 14px; }
+  .who { margin-left: auto; font-size: 12px; line-height: 20px; padding: 0 8px; border-radius: 10px; background: #0d2f5c; color: var(--blue); } .who.agent { background: #1a1a1a; color: var(--soft); }
+  .six { grid-template-columns: repeat(3, 1fr); } .six h3 { font-size: 15px; } .six p { font-size: 14px; } .six .pic { height: 176px; padding: 14px; }
+  .term { padding: 12px 14px; font: 11px/18px ui-monospace, "SF Mono", Consolas, monospace; color: #c9c9c9; white-space: pre; } .term i { font-style: normal; color: #62c073; } .term b { font-weight: 400; color: var(--blue); }
+  .ask-box { margin: 12px; padding: 10px; border: 1px solid #333; border-radius: 6px; color: #c9c9c9; } .ask-box u { display: block; width: fit-content; margin: 10px 0 0 auto; background: var(--ink); color: #0a0a0a; }
+  .big { font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -.04em; }
+  .how { padding: 20px; display: grid; grid-template-columns: 1fr 40px 1fr 40px 1fr; background: #000 radial-gradient(#222 1px, transparent 1px) 0 0 / 14px 14px; align-items: center; } .how .node { min-height: 128px; padding: 16px; } .how .node p { font-size: 14px; } .how small { display: block; color: var(--faint); font-size: 12px; margin-bottom: 2px; } .how .plain { padding: 4px 16px 4px 0; color: var(--soft); font-size: 14px; }
+  .down { justify-self: center; width: 2px; height: 40px; margin: 6px 0; background: var(--blue); position: relative; } .down::after { content: ""; position: absolute; left: -4px; bottom: -1px; border: 5px solid transparent; border-top: 7px solid var(--blue); border-bottom: 0; } .down.up::after { bottom: auto; top: -1px; border-top: 0; border-bottom: 7px solid var(--blue); }
+  .down span { position: absolute; left: 14px; top: 10px; white-space: nowrap; font-size: 13px; line-height: 20px; color: var(--soft); background: #000; padding: 0 4px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); } .stats div { padding: 18px 20px; border-left: 1px solid var(--line); } .stats div:first-child { border: 0; } .stats span { color: var(--soft); font-size: 14px; } .stats p { color: var(--soft); font-size: 14px; }
+  .map { display: block; width: 100%; } .good { background: #0f2e18; color: #62c073; }
+  .box { display: flex; align-items: center; justify-content: space-between; margin: 5px 0 11px; padding: 6px 7px; border: 1px solid #333; border-radius: 5px; color: var(--ink); font-size: 11px; line-height: 14px; letter-spacing: -.01em; white-space: nowrap; } .box::after { content: ""; } .box.list::after { width: 5px; height: 5px; margin: -3px 1px 0 5px; border: solid var(--soft); border-width: 0 1px 1px 0; transform: rotate(45deg); } .world { grid-template-columns: 1.12fr 1fr 1fr; } .six p, .mods p { text-wrap: pretty; } .form { color: var(--soft); font-size: 11px; line-height: 14px; }
+  .making { display: grid; grid-template-columns: 104px 1fr; gap: 12px; align-items: center; color: var(--soft); font-size: 11px; } .making strong { display: block; color: var(--ink); } .making em { background: linear-gradient(90deg, var(--blue) 45%, #333 0); margin: 9px 0; }
+  .worlds { padding: 0 12px; } .worlds > div { min-height: 58px; display: flex; align-items: center; justify-content: space-between; } .worlds > div + div { border-top: 1px solid var(--line); } .worlds b { display: block; font-size: 12px; } .worlds small { color: var(--soft); font-size: 11px; } .worlds .who { display: inline-block; font-size: 11px; line-height: 16px; padding: 0 6px; margin-left: 6px; }
+  .mods { padding: 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; background: #000 radial-gradient(#222 1px, transparent 1px) 0 0 / 14px 14px; } .mods .node { padding: 12px 14px; min-height: 90px; } .mods .node p { margin-top: 3px; } .mods .node .map { width: auto; margin: auto -14px; border: solid var(--line); border-width: 1px 0; background: #0a0a0a; }
+  .mods .server { grid-area: 4 / 1 / 8; } .mods .node.server { display: flex; flex-direction: column; overflow: hidden; } .mods h3 { font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px; margin: 8px 0 -2px; } .mods h3 span { margin: 0; } .mods .plain { color: var(--soft); align-self: center; padding: 0 14px; }
+  .span { height: 20px; display: flex; align-items: center; gap: 12px; font-size: 13px; line-height: 20px; color: var(--c); white-space: nowrap; } .span::before, .span::after { content: ""; flex: 1; height: 9px; margin-top: 9px; border: solid var(--c); border-width: 2px 0 0 2px; } .span::after { border-width: 2px 2px 0 0; }
+  .frame { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; width: fit-content; } .frame img { display: block; }
+  section { justify-self: start; } section.wide { width: 860px; }
+  @media (max-width: 600px) {
+    body, section.wide { width: 400px; } h1 { font-size: 34px; line-height: 40px; } .hero { padding: 24px 16px; }
+    .steps.six { grid-template-columns: 1fr; } .how { grid-template-columns: 1fr; padding: 16px; } .how .node { min-height: 0; } .how .arrow { justify-self: center; } .how .plain, .how .skip, .how .run { display: none; }
+    /* One line down: you, dashboard, installer, friends, Minecraft. */
+    .how .send { order: 1; } .how .made { order: 2; } .how .get { order: 3; } .how .them { order: 4; } .how .up { order: 5; } .how .mc { order: 6; } .how .down { margin: 6px auto; } .how .up::after { top: auto; bottom: -1px; border-bottom: 0; border-top: 7px solid var(--blue); }
+    .mods { grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px; } .mods > * { grid-area: auto !important; } .mods h3 { grid-column: 1 / -1 !important; margin-top: 14px; } .mods h3.both { margin-top: 0; } .span { display: none; }
+    .mods .both { order: 1; } .mods .server { order: 2; } .mods .players { order: 3; } .mods .node.server { grid-column: 1 / -1 !important; display: grid; grid-template: auto auto 1fr / 1fr 146px; column-gap: 16px; } .mods .node.server .map { width: 160px; height: 160px; margin: -12px -14px -12px 0; border-width: 0 0 0 1px; grid-area: 1 / 2 / 4; } .mods .map + p { margin-top: 12px; }
+    .stats { grid-template-columns: 1fr; } .stats div { border-left: 0; border-top: 1px solid var(--line); padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+<main class="art">
+  <section id="hero" class="wide home"><header class="card"><div class="hero">
+    <div class="name"><img src="/installer/site/icon.svg" alt=""> FreeMC</div>
+    <h1>Your own <b>24/7</b> Minecraft server for&nbsp;<em>free</em></h1>
+    <p class="soft">A modded server on Google Cloud's free trial, a dashboard to run it, and an installer that gives your friends every mod with one press. Your coding agent sets it up with you.</p>
+    <div class="block"><img src="/installer/site/icon.svg" alt=""></div>
+  </div></header></section>
+
+  <section id="try-dashboard" class="try card"><div class="pic"><div class="win"><div class="bar"><i></i><i></i><i></i><span>Dashboard</span></div><div class="dash"><div><em></em><em></em><em class="short"></em><em></em><em class="short"></em></div><div><span class="on">Running</span><div class="ups"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="half"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><svg viewBox="0 0 160 30" preserveAspectRatio="none"><path d="M0 24 20 20 40 22 60 12 80 15 100 7 120 10 140 4 160 9" fill="none" stroke="#52a8ff" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg></div></div></div></div>
+    <div class="what"><b>Dashboard</b><p>On and off, console, players, mods, worlds, files and backups.</p><span class="btn">Open the demo</span></div></section>
+  <section id="try-installer" class="try card"><div class="pic"><div class="win mac"><div class="bar"><i></i><i></i><i></i><span>My Server installer</span></div><div class="app"><img src="/installer/site/icon.svg" alt=""><b>My Server</b></div><div class="in"><strong>Ready to install</strong><em></em><em class="short"></em><u class="go hit">Install</u></div></div></div>
+    <div class="what"><b>Installer</b><p>One button for Windows and Mac. The same button updates it later.</p><span class="btn">Open the demo</span></div></section>
+  <section id="try-page" class="try card"><div class="pic"><div class="win"><div class="app"><img src="/installer/site/icon.svg" alt=""><b>My Server</b></div><div class="in"><strong>Get the installer</strong><em></em><u class="go hit">Download for Windows</u><u class="go" style="background:#2a2a2a;color:#ededed;margin-top:8px">Download for Mac</u></div></div></div>
+    <div class="what"><b>Friends' page</b><p>The one link you send, with each step drawn out.</p><span class="btn">Open the demo</span></div></section>
+
+  <section id="steps" class="wide card"><h2>What happens after you send it</h2><ol class="steps six">
+    <li><div class="pic"><div class="win"><div class="bar"><i></i><i></i><i></i><span>Your agent</span></div><div class="ask-box">Help me set up my own Minecraft server with FreeMC…<u class="hit">Send</u></div></div></div><h3><span class="n">1</span> Send the prompt<span class="who">You</span></h3><p>It asks for a name, a seed, where you live and how many play.</p></li>
+    <li><div class="pic"><div class="win"><div class="bar"><span>Google Cloud</span></div><div class="in"><strong>US$300 of credit</strong><em></em><em class="short"></em><u class="go hit">Get started for free</u></div></div></div><h3><span class="n">2</span> Sign up at Google<span class="who">You</span></h3><p>The card, the password and the terms are only yours.</p></li>
+    <li><div class="pic"><div class="win"><div class="bar"><i></i><i></i><i></i><span>Terminal</span></div><div class="term"><b>$</b> gcloud compute instances …
+<i>✓</i> machine, address, ports
+<b>$</b> sudo bash setup.sh
+<i>✓</i> Java, Fabric, 5 mods
+<i>✓</i> a backup every night</div></div></div><h3><span class="n">3</span> It builds the server<span class="who agent">Agent</span></h3><p>It asks before it makes a machine or opens a port.</p></li>
+    <li><div class="pic"><div class="win"><div class="bar"><i></i><i></i><i></i><span>eula.txt</span></div><div class="term"># Read Minecraft's EULA. If you
+# agree, change false to true.
+<i>eula=true</i></div></div></div><h3><span class="n">4</span> Accept the EULA<span class="who">You</span></h3><p>Then the world is made, and the server stays on.</p></li>
+    <li><div class="pic"><div class="win"><div class="bar"><span>Vercel</span></div><div class="in"><strong>New project</strong><div class="line"><span>Friends' page</span><u class="hit">Deploy</u></div><div class="line"><span>Dashboard</span><u class="hit">Deploy</u></div></div></div></div><h3><span class="n">5</span> Two pages online<span class="who">You</span><span class="who agent" style="margin-left:-4px">Agent</span></h3><p>You press Deploy, and it checks that both really work.</p></li>
+    <li><div class="pic"><div class="win launcher"><div class="bar"><span>Minecraft Launcher</span></div><div class="scene" style="height:62px"></div><div class="dock"><span><img src="/installer/site/icon.svg" alt="">My Server</span><u class="play hit">PLAY</u></div></div></div><h3><span class="n">6</span> Play<span class="who">Friends</span></h3><p>They open one page, press Install, and they're in.</p></li>
+  </ol></section>
+
+  <section id="world" class="wide card"><ol class="steps six world">
+    <li><div class="pic"><div class="win"><div class="bar"><span>Start with a new world</span></div><div class="in form">Seed<div class="box">8412907</div>Make the map ahead with Chunky<div class="box list" style="margin-bottom:0">3,000 blocks each way (recommended)</div></div></div></div><h3>Pick a seed</h3><p>The dashboard asks first. Leave it empty for a random one.</p></li>
+    <li><div class="pic"><div class="win"><div class="bar"><span>Chunky</span></div><div class="in making"><svg class="map" viewBox="0 0 104 104"></svg><div><strong>Making the map</strong><em></em>3,000 blocks each way</div></div></div></div><h3>Turn on Chunky<span class="who good">Recommended</span></h3><p>It makes the map ahead of time, before your friends play.</p></li>
+    <li><div class="pic"><div class="win"><div class="bar"><span>Worlds</span></div><div class="worlds"><div><b>world<span class="who good">In use</span></b><u class="hit">Regenerate</u></div><div><span><b>world before 2026-12-26</b><small>The old one, still here</small></span></div></div></div></div><h3>Start over, any time</h3><p>Regenerate makes a new world, and keeps the old one.</p></li>
+  </ol></section>
+
+  <section id="mods" class="wide card"><div class="mods">
+    <div class="span" style="--c:#62c073;grid-area:1/1/2/3">The server runs 5</div><div class="span" style="--c:var(--blue);grid-area:2/2/3/5">Players get 11</div>
+    <h3 class="server" style="grid-area:3/1">Server only<span class="who agent">1</span></h3><h3 class="both" style="grid-area:3/2">Server and players<span class="who agent">4</span></h3><h3 class="players" style="grid-area:3/3/4/5">Players only<span class="who agent">7</span></h3>
+    <div class="node server"><b>Chunky</b><p>Makes the map ahead of time.</p><svg class="map" viewBox="0 0 132 160" preserveAspectRatio="xMidYMid slice"></svg><p>Turn it on right when you choose the seed.</p></div>
+    <div class="node both" style="grid-column:2"><b>Fabric API</b><p>What most Fabric mods build on.</p></div><div class="node players"><b>Sodium</b><p>Draws the world much faster.</p></div><div class="node players"><b>Sodium Extra</b><p>More settings for Sodium.</p></div>
+    <div class="node both" style="grid-column:2"><b>Lithium</b><p>Makes the game's own work lighter.</p></div><div class="node players"><b>ImmediatelyFast</b><p>Draws menus, text and small things faster.</p></div><div class="node players"><b>Entity Culling</b><p>Draws only what you can see.</p></div>
+    <div class="node both" style="grid-column:2"><b>FerriteCore</b><p>Uses less memory.</p></div><div class="node players"><b>Dynamic FPS</b><p>Saves power while the game is in the background.</p></div><div class="node players"><b>Mod Menu</b><p>Lists the mods in the game.</p></div>
+    <div class="node both" style="grid-column:2"><b>Clumps</b><p>Groups experience orbs for a smoother game.</p></div><div class="node players"><b>Text Placeholder API</b><p>Mod Menu builds on it.</p></div><div class="plain players">Swap any of them, or add more.</div>
+  </div></section>
+
+  <section id="how" class="wide card"><div class="how">
+    <div class="node"><small>Any browser</small><b>You</b><p>Switch it on, add mods, read the console. From a phone too.</p></div><div class="arrow"></div>
+    <div class="node"><small>Vercel</small><b>Dashboard</b><p>Behind your own login and a password. Data stays with you.</p></div><div class="arrow run"></div>
+    <div class="node mc"><small>Google Cloud</small><b><img src="/installer/site/icon.svg" width="18" height="18" alt=""> Minecraft</b><p>On day and night, with a backup every night.</p></div>
+    <div class="skip"></div><div class="skip"></div><div class="down send"><span>Install sends the mods</span></div><div class="skip"></div><div class="down up"><span>Play</span></div>
+    <div class="plain">Everything is yours: your repository, your machine and your pages.</div><div class="skip"></div>
+    <div class="node made"><small>GitHub</small><b>Installer</b><p>Built new for Windows and Mac after each change.</p></div><div class="arrow get"></div>
+    <div class="node them"><small>One link</small><b>Your friends</b><p>Press Install once, then Play. New mods arrive with Update.</p></div>
+  </div></section>
+
+  <section id="cost" class="wide card">
+    <div class="stats"><div><span>During the trial</span><div class="big" style="padding:0;border:0">US$0</div><p>Google asks for a bank card. You pay only if you choose to upgrade.</p></div><div><span>Credit it uses</span><div class="big" style="padding:0;border:0">about US$80 a month</div><p>Of the US$300 that Google gives you.</p></div><div><span>Everything else</span><div class="big" style="padding:0;border:0">US$0</div><p>GitHub's and Vercel's free plans are enough.</p></div></div>
+  </section>
+
+  <section id="shot"><div class="frame"><img alt=""></div></section>
+</main>
+<script>
+  // Maps that Chunky is still making, ring by ring from the middle.
+  for (const map of document.querySelectorAll(".map")) {
+    const { width, height } = map.viewBox.baseVal, cols = Math.ceil(width / 7), rows = Math.ceil(height / 7), n = Math.min(cols, rows) - 6, made = n * n + 2.2 * (n + 1);
+    const land = (x, y) => { const h = Math.sin(x * 0.55 + 1) + Math.sin(y * 0.6 - x * 0.25) + 0.7 * Math.sin((x + y) * 0.9); return h < -0.7 ? "#27506e" : h < -0.35 ? "#6b4a2f" : h < 0.9 ? "#5fa54a" : "#4c8a3b"; };
+    const cells = Array.from({ length: cols * rows }, (_, i) => { const x = (i % cols) - (cols - 1) / 2, y = Math.floor(i / cols) - (rows - 1) / 2; return { x, y, ring: Math.max(Math.abs(x), Math.abs(y)), turn: (Math.atan2(x, -y) + 7) % (2 * Math.PI) }; }).sort((a, b) => a.ring - b.ring || a.turn - b.turn);
+    map.innerHTML = cells.map(({ x, y }, i) => `<rect x="${width / 2 + x * 7 - 3}" y="${height / 2 + y * 7 - 3}" width="6" height="6" rx="1" fill="${i < made ? land(x, y) : "#222"}"/>`).join("") + `<circle cx="${width / 2}" cy="${height / 2}" r="4.5" fill="#ededed" stroke="#000" stroke-width="1.5"/>`;
+  }
+</script>
+</body>
+</html>
