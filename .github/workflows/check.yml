@@ -29,3 +29,16 @@ jobs:
             echo "Take these out, and make new ones: this repository is public."
             exit 1
           fi
+
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: The page
+        working-directory: dashboard/web
+        run: npm ci && npm run build
+      - name: Sending the mod list
+        run: node --test dashboard/test/publish.mjs
