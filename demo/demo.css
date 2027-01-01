@@ -1,0 +1,49 @@
+
+/* ---- The demos: what they add to the friends' page's own styles above ---- */
+.tag { margin-left: auto; font-size: 13px; line-height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--line); color: var(--soft); text-decoration: none; white-space: nowrap; } .tag:hover { color: var(--ink); background: var(--hover); }
+button.btn { font: 500 14px/20px Geist, system-ui, sans-serif; border: 0; cursor: pointer; }
+.btn.quiet { color: var(--ink); background: var(--card); border: 1px solid var(--line); } .btn.quiet:hover { background: var(--hover); }
+.home { max-width: 1000px; } .home h1 { max-width: none; }
+.home h1 b { display: block; font-size: 124px; line-height: 100px; font-weight: 700; letter-spacing: -.02em; margin: 6px 0 14px -4px; } .home h1 em { font-style: normal; color: #62c073; }
+.home .hero { grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; } .home .hero > :not(.block) { grid-column: 1; } .block { grid-column: 2; grid-row: 1 / 4; align-self: stretch; margin: -36px -20px -36px 0; width: 300px; display: grid; place-items: center; border-left: 1px solid var(--line); background: #000 radial-gradient(#222 1px, transparent 1px) 0 0 / 14px 14px; } .block img { width: 128px; height: 128px; border-radius: 12px; }
+
+/* the three demos */
+.demos { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding: 20px; }
+.demos a { display: block; color: inherit; text-decoration: none; } .demos a:hover .pic { border-color: #454545; } .demos a:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
+.demos h3 { margin: 14px 0 4px; font-weight: 500; } .demos p { color: var(--soft); }
+.dash { display: grid; grid-template-columns: 66px 1fr; } .dash > div:first-child { border-right: 1px solid var(--line); padding: 10px 8px; display: grid; gap: 7px; align-content: start; } .dash > div:first-child em { margin: 0; } .dash > div:first-child em:first-child { background: #5fa54a; width: 40%; }
+.dash .on { display: flex; align-items: center; gap: 6px; font-size: 11px; } .dash .on::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #62c073; } .dash .on::after { content: ""; margin-left: auto; width: 22px; height: 12px; border-radius: 6px; background: radial-gradient(circle at 16px 6px, var(--ink) 4px, transparent 4.5px) #1a7f37; outline: 2px solid var(--blue); outline-offset: 2px; }
+.dash > div:last-child { padding: 12px; } .ups { display: flex; gap: 2px; height: 26px; margin-top: 14px; } .ups i { flex: 1; background: #62c073; border-radius: 1px; } .ups .half { background: #f2a20d; }
+.dash svg { display: block; width: 100%; height: 30px; margin-top: 10px; }
+
+/* how it fits together */
+.flow { padding: 20px; display: grid; grid-template-columns: 1fr 34px 1fr 34px 1fr; align-items: center; background: #000 radial-gradient(#222 1px, transparent 1px) 0 0 / 14px 14px; }
+.node { background: #111; border: 1px solid #333; border-radius: 8px; padding: 14px; min-height: 104px; } .node b { display: flex; align-items: center; gap: 8px; } .node p { color: var(--soft); font-size: 13px; margin-top: 6px; } .node img { border-radius: 4px; }
+.arrow { height: 2px; background: var(--blue); position: relative; margin: 0 6px; } .arrow::after { content: ""; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left: 7px solid var(--blue); border-right: 0; }
+
+/* the prompt */
+.prompt { margin: 0; padding: 16px 20px; font: 13px/1.6 ui-monospace, "SF Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: #c9c9c9; }
+.card > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px; min-height: 56px; border-bottom: 1px solid var(--line); } .card > header h2 { font-weight: 500; }
+.card > header .btn { height: 36px; padding: 0 12px; flex: none; }
+
+/* the installer's window */
+.pick { position: absolute; top: 10px; right: 20px; display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 6px; }
+.pick input { position: absolute; opacity: 0; width: 1px; height: 1px; } .pick span { display: block; line-height: 30px; padding: 0 12px; border-radius: 4px; color: var(--soft); font-weight: 500; cursor: pointer; } .pick span:hover { color: var(--ink); }
+.pick :checked + span { background: #1a1a1a; color: var(--ink); } .pick :focus-visible + span { outline: 2px solid var(--blue); outline-offset: 2px; }
+.desk { height: 480px; grid-template-columns: minmax(0, 1fr); border: 0; border-radius: 0; font-size: 14px; line-height: 1.5; }
+.app-window { width: 462px; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #333; box-shadow: 0 24px 60px rgba(0, 0, 0, .8); }
+.app-window .bar { height: 28px; padding: 0 12px; display: flex; align-items: center; gap: 8px; background: #1c1c1e; position: relative; font-size: 13px; } .app-window .bar i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; } .app-window .bar i + i { background: #febc2e; } .app-window .bar i + i + i { background: #444; } .app-window .bar span { position: absolute; inset: 0; text-align: center; line-height: 28px; font-weight: 600; color: #d0d0d0; pointer-events: none; }
+.app-window iframe { display: block; border: 0; width: 100%; height: 344px; }
+.launched { display: grid; justify-items: center; gap: 18px; text-align: center; } .launched p { color: var(--soft); max-width: 40ch; } .launched p b { color: var(--ink); } .launched .win { max-width: 340px; width: 100%; font-size: 13px; } .launched .scene { height: 110px; }
+[hidden] { display: none !important; }
+
+@media (max-width: 800px) {
+  .block { display: none; } .home .hero { grid-template-columns: minmax(0, 1fr); }
+  .demos { grid-template-columns: 1fr; padding: 16px; gap: 24px; }
+  .flow { grid-template-columns: 1fr; padding: 16px; } .node { min-height: 0; } .arrow { width: 2px; height: 22px; margin: 6px auto; } .arrow::after { right: -4px; top: auto; bottom: -1px; border: 5px solid transparent; border-top: 7px solid var(--blue); border-bottom: 0; }
+}
+@media (max-width: 600px) {
+  .stage > h2 { display: none; } .pick { position: static; justify-content: space-between; border-width: 0 0 1px; border-radius: 0; padding: 8px; } .pick span { padding: 0 8px; font-size: 13px; }
+  .desk { padding: 16px 8px; height: 380px; } .card > header { padding: 10px 16px; } .prompt { padding: 16px; }
+}
+@media (max-width: 359px) { .home h1 b { font-size: 106px; line-height: 86px; } }

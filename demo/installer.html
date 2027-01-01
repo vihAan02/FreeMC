@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Installer demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Press Install and see what your friends see. Nothing is downloaded.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../demo.css">
+</head>
+<body>
+<div class="top"><img src="../icon.svg" width="24" height="24" alt=""> <b>Installer demo</b><a class="tag" href="../">About FreeMC</a></div>
+<main>
+  <section class="card guide stage" aria-label="The installer">
+    <h2>What friends see</h2>
+    <div class="pick" role="radiogroup" aria-label="What to try">
+      <label><input type="radio" name="state" value="first" checked> <span>First time</span></label>
+      <label><input type="radio" name="state" value="update"> <span>Update</span></label>
+      <label><input type="radio" name="state" value="repair"> <span>Repair</span></label>
+      <label><input type="radio" name="state" value="offline"> <span>No internet</span></label>
+    </div>
+    <div class="pic desk">
+      <div class="app-window">
+        <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>{{name}} installer</span></div>
+        <iframe src="window.html" title="{{name}} installer"></iframe>
+      </div>
+      <div class="launched" hidden>
+        <div class="win launcher" aria-hidden="true"><div class="bar"><span>Minecraft Launcher</span></div><div class="scene"></div><div class="dock"><span><img src="../icon.svg" alt="">{{name}}</span><u class="play hit">PLAY</u></div></div>
+        <p>The launcher opens with {{name}} chosen. Friends press <b>Play</b> and they're in the world.</p>
+        <button class="btn" id="again">Start again</button>
+      </div>
+    </div>
+    <footer>This is the real window of the Mac app, and nothing is downloaded here. On Windows it looks the same.</footer>
+  </section>
+</main>
+<script src="installer.js"></script>
+</body>
+</html>

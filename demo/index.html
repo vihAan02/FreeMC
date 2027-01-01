@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FreeMC</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Your own modded Minecraft server on Google Cloud's free trial, with a dashboard and an installer for your friends. Try the demos.">
+<meta property="og:title" content="FreeMC">
+<meta property="og:description" content="Your own modded Minecraft server on Google Cloud's free trial, with a dashboard and an installer for your friends.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://vihaan02.github.io/FreeMC/">
+<meta property="og:image" content="https://vihaan02.github.io/FreeMC/card.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="FreeMC: your own 24/7 Minecraft server for free. Beside it, the dashboard and the installer.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="top"><img src="icon.svg" width="24" height="24" alt=""> <b>FreeMC</b><a class="tag" href="https://github.com/vihAan02/FreeMC">GitHub</a></div>
+<main class="home">
+  <header class="card">
+    <div class="hero">
+      <h1>Your own <b>24/7</b> Minecraft server for&nbsp;<em>free</em></h1>
+      <p class="soft">A modded server on Google Cloud's free trial, a dashboard to run it, and an installer that gives your friends every mod with one press. Your coding agent sets it up with you.</p>
+      <nav aria-label="Start">
+        <a class="btn" href="#setup">Set it up</a>
+        <a class="btn quiet" href="dashboard/">Open the dashboard demo</a>
+      </nav>
+      <div class="block" aria-hidden="true"><img src="icon.svg" alt=""></div>
+    </div>
+    <footer>Google asks for a bank card at sign-up. You pay only if you choose to upgrade.</footer>
+  </header>
+
+  <section class="card" aria-labelledby="demos">
+    <h2 id="demos">Try it here</h2>
+    <ul class="demos">
+      <li><a href="dashboard/">
+        <div class="pic" aria-hidden="true"><div class="win"><div class="bar"><i></i><i></i><i></i><span>Dashboard</span></div><div class="dash"><div><em></em><em></em><em class="short"></em><em></em><em class="short"></em></div><div><span class="on">Running</span><div class="ups"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="half"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><svg viewBox="0 0 160 30" preserveAspectRatio="none"><path d="M0 24 20 20 40 22 60 12 80 15 100 7 120 10 140 4 160 9" fill="none" stroke="#52a8ff" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg></div></div></div></div>
+        <h3>Dashboard</h3>
+        <p>On and off, console, players, mods, worlds, files and backups.</p>
+      </a></li>
+      <li><a href="installer/">
+        <div class="pic" aria-hidden="true"><div class="win mac"><div class="bar"><i></i><i></i><i></i><span>My Server installer</span></div><div class="app"><img src="icon.svg" alt=""><b>My Server</b></div><div class="in"><strong>Ready to install</strong><em></em><em class="short"></em><u class="go hit">Install</u></div></div></div>
+        <h3>Installer</h3>
+        <p>One button for Windows and Mac. The same button updates it later.</p>
+      </a></li>
+      <li><a href="page/">
+        <div class="pic" aria-hidden="true"><div class="win"><div class="app"><img src="icon.svg" alt=""><b>My Server</b></div><div class="in"><strong>Get the installer</strong><em></em><u class="go hit">Download for Windows</u><u class="go" style="background:#2a2a2a;color:#ededed;margin-top:8px">Download for Mac</u></div></div></div>
+        <h3>Friends' page</h3>
+        <p>The one link you send, with each step drawn out.</p>
+      </a></li>
+    </ul>
+  </section>
+
+  <section class="card" aria-labelledby="how">
+    <h2 id="how">How it fits together</h2>
+    <div class="flow">
+      <div class="node"><b>You</b><p>Run the server from the dashboard, on a computer or a phone.</p></div><div class="arrow"></div>
+      <div class="node"><b><img src="icon.svg" width="18" height="18" alt=""> Minecraft</b><p>Runs day and night on Google Cloud, with a backup every night.</p></div><div class="arrow"></div>
+      <div class="node"><b>Your friends</b><p>Press Install once, then Play. New mods arrive with Update.</p></div>
+    </div>
+  </section>
+
+  <section class="card" id="setup" aria-labelledby="set">
+    <header><h2 id="set">Send this to your agent</h2><button class="btn" id="copy">Copy</button></header>
+    <pre class="prompt" id="prompt">{{prompt}}</pre>
+    <footer>Works with any agent that can run commands on your computer, such as Claude Code. It asks for your yes before anything that costs money or is permanent.</footer>
+  </section>
+
+  <p class="legal">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+</main>
+<script src="copy.js"></script>
+</body>
+</html>
