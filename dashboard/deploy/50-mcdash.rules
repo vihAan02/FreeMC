@@ -1,0 +1,9 @@
+// The dashboard's own user may start and stop these services, and may do
+// nothing else that needs rights.
+polkit.addRule(function (action, subject) {
+  if (action.id !== "org.freedesktop.systemd1.manage-units" || subject.user !== "mcdash") return;
+  var unit = action.lookup("unit"), verb = action.lookup("verb");
+  if (unit === "@SERVICE@" && ["start", "stop", "restart"].indexOf(verb) >= 0) return polkit.Result.YES;
+  if ((unit === "@BACKUP@" || unit === "@BUILD@") && verb === "start") return polkit.Result.YES;
+  return polkit.Result.NO;
+});

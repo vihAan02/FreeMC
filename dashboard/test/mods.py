@@ -1,0 +1,32 @@
+import io, json, os, subprocess, sys, tempfile, time, zipfile, lib
+from lib import *
+s, lib.COOKIE = login(); running()
+def jar(pid, fn):
+    t = tempfile.mktemp(); subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "modrinth.py"), "jar", pid, fn, t], check=True); return open(t, "rb").read()
+names = lambda: [m["file"] for m in get("/mods")]
+s, r = post("/mods/add", {"upload": upload(jar("BBBBlith", "lithium-0.9.0.jar")), "file": "lithium-0.9.0.jar"}); check("upload a mod", s == 200 and r["name"] == "Lithium", r)
+check("page says a restart is due", state()["server"]["modsChanged"])
+s, r = post("/mods/add", {"upload": upload(b"not a jar"), "file": "x.jar"}); check("a file that isn't a jar is refused", s == 422 and names() == ["lithium-0.9.0.jar"], r)
+b = io.BytesIO(); z = zipfile.ZipFile(b, "w"); z.writestr("META-INF/mods.toml", "x"); z.close()
+s, r = post("/mods/add", {"upload": upload(b.getvalue()), "file": "forge.jar"}); check("a Forge mod is refused, and says why", s == 422 and "Forge" in r["error"], r)
+up = upload(jar("BBBBlith", "lithium-0.9.1.jar")); s, r = post("/mods/add", {"upload": up, "file": "lithium-0.9.1.jar"}); check("a second version asks to replace", r.get("have", {}).get("version") == "0.9.0", r)
+s, r = post("/mods/add", {"upload": up, "file": "lithium-0.9.1.jar", "replace": "lithium-0.9.0.jar"}); check("and replaces without sending it again", names() == ["lithium-0.9.1.jar"], names())
+post("/mods/remove", {}); s, r = yes("/mods/remove", {"file": "lithium-0.9.1.jar"}); check("remove asks, then removes", names() == [], r)
+post("/mods/add", {"upload": upload(jar("BBBBlith", "lithium-0.9.0.jar")), "file": "lithium-0.9.0.jar"})
+s, r = get("/mods/search?q=tool"), None; check("search Modrinth", s[0]["title"] == "Toolbelt", s)
+s, r = post("/mods/install", {"project": "DDDDtool"}); check("install brings the mods it needs", s == 200 and set(names()) == {"toolbelt-3.1.0.jar", "fabric-api-1.0.0.jar", "lithium-0.9.0.jar"}, r)
+s, r = post("/mods/install", {"project": "CCCCmaps"}); check("a players-only mod goes to the installer, not the server", s == 200 and not any("minimap" in n for n in names()), r)
+s, r = post("/mods/install", {"project": "EEEEevil"}); check("a download that doesn't match its hash is thrown away", s == 422 and "doesn't match" in r["error"] and not any("bad" in n for n in names()), r)
+u = get("/mods/updates"); check("updates skip the beta", [(x["name"], x["to"]) for x in u] == [("Lithium", "0.9.1")], u)
+s, r = post("/mods/update", {"files": ["lithium-0.9.0.jar"]}); check("update swaps the jar", "lithium-0.9.1.jar" in names() and "lithium-0.9.0.jar" not in names(), r)
+post("/mods/enable", {"file": "toolbelt-3.1.0.jar", "enabled": False}); check("turn a mod off", sh("ls /opt/minecraft/server/mods/*.disabled").endswith("toolbelt-3.1.0.jar.disabled"))
+own = io.BytesIO(); z = zipfile.ZipFile(own, "w"); z.writestr("fabric.mod.json", '{"id":"homemade","name":"Homemade","version":"1"}'); z.close()
+post("/mods/add", {"upload": upload(own.getvalue()), "file": "homemade.jar"})
+p = until(lambda: (lambda p: p if p["missing"] == ["homemade.jar"] else None)(get("/pack")), "a mod Modrinth doesn't know is named", 40); check("a mod Modrinth doesn't know is named", bool(p), get("/pack"))
+idx = json.loads(sh("cat /opt/minecraft/pack/modrinth.index.json"))
+check("the installer's list matches: on, players-only, not off", [f["path"] for f in idx["files"]] == ["mods/fabric-api-1.0.0.jar", "mods/lithium-0.9.1.jar", "mods/minimap-2.0.0.jar"], [f["path"] for f in idx["files"]])
+check("it holds what the installer needs", idx["dependencies"] == {"minecraft": "26.4.1", "fabric-loader": "0.20.1"} and all(len(f["hashes"]["sha512"]) == 128 and f["downloads"] and f["fileSize"] for f in idx["files"]) and [f["env"]["server"] for f in idx["files"]] == ["required", "required", "unsupported"], idx)
+p = until(lambda: (lambda p: p if len(p["files"]) == 2 or p["error"] else None)(get("/pack")), "a new installer is built by itself", 900); check("a new installer is built by itself", bool(p) and bool(p["files"]) and p["files"][0]["name"].startswith("my-server-installer."), p)
+if p and p["files"]:
+    f = p["files"][0]["name"]; s, b, h = raw("GET", "/installer/download?name=" + f, cookie=lib.COOKIE, extra="&as=" + f); check("Windows and Mac files download whole", b[:2] in (b"MZ", b"x\x01") or len(b) == p["files"][0]["size"], len(b)); check("the build names three mods for players", json.loads(sh("cat /var/lib/mcdash-installer/dist/latest.json"))["mods"] == 3 and len(p["files"]) == 2, p)
+finish()
