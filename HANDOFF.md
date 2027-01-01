@@ -8,8 +8,6 @@ At the end they have:
 - a dashboard on Vercel, behind their own login and a password
 - a download page and an installer that give their friends all the mods with one press
 
-It takes about an hour. Most of that is the person signing up at Google and waiting for things to install.
-
 ## The prompt
 
 What the person sends to start this:
