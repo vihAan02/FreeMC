@@ -22,15 +22,15 @@ a time. Run what you can yourself, and check each step before the next one.
 
 Ask me before you create a machine, open a port, install something on my computer or
 delete anything. Bank cards, passwords, the terms of Google and Minecraft, and the
-secret line that starts with mcd1. are mine alone. Tell me when it's my turn, and never
-ask me to paste any of those here.
+secret line that starts with mcd1. are mine alone and stay out of this chat. Tell me
+when it's my turn.
 ```
 
 You need a Google account that's new to Google Cloud, a bank card for its sign-up, free accounts at GitHub and Vercel, and Minecraft: Java Edition.
 
 <picture><source media="(max-width: 600px)" srcset="docs/steps-phone.png"><img src="docs/steps.png" alt="What happens after you send it. 1, you send the prompt, and it asks for a name, a seed, where you live and how many play. 2, you sign up at Google. 3, the agent builds the server, and asks before it makes a machine or opens a port. 4, you accept Minecraft's EULA. 5, you put two pages online at Vercel, and the agent checks them. 6, your friends open one page, press Install, and play."></picture>
 
-No agent? [HANDOFF.md](HANDOFF.md) has the same steps for a person, with every command.
+Prefer to do it yourself? [HANDOFF.md](HANDOFF.md) has the same steps for a person, with every command.
 
 ## Run it from any browser
 
@@ -63,14 +63,14 @@ More about each part: [installer](installer/README.md), [dashboard](dashboard/RE
 
 ## What it costs
 
-<picture><source media="(max-width: 600px)" srcset="docs/cost-phone.png"><img src="docs/cost.png" alt="Nothing during Google's trial of 90 days. It uses about 80 US dollars a month of the 300 that Google gives you. GitHub's and Vercel's free plans are enough."></picture>
+<picture><source media="(max-width: 600px)" srcset="docs/cost-phone.png"><img src="docs/cost.png" alt="US$0 during Google's trial of 90 days, and you pay only if you choose to upgrade. It uses about 80 US dollars a month of the 300 that Google gives you. GitHub's and Vercel's free plans are enough."></picture>
 
-**It isn't free forever.** Google stops the machine after 90 days, and deletes it 30 days later. Before that, you upgrade and pay Google, move the world to another machine, or keep the file. The handoff plans for that day at the start, and [the Google guide](server/GOOGLE-CLOUD.md#before-the-trial-ends) shows how.
+**The trial runs for 90 days, then you choose.** To keep playing, upgrade and pay Google, or move the world to another machine. You can also keep the world as a file. Choose before day 90: Google switches the machine off then, and clears it 30 days later. The handoff plans for that day at the start, and [the Google guide](server/GOOGLE-CLOUD.md#before-the-trial-ends) shows how.
 
 ## Licence
 
-**FreeMC is open source, under the [MIT License](LICENSE).** Anyone can use it, change it and share it. The font Geist is under the SIL Open Font License, and the icons from Lucide are under the ISC License. Their licences are in [dashboard/licenses](dashboard/licenses). The mods aren't in here: they come from Modrinth, each under its own licence.
+**FreeMC is open source, under the [MIT License](LICENSE).** Anyone can use it, change it and share it. The font Geist is under the SIL Open Font License, and the icons from Lucide are under the ISC License. Their licences are in [dashboard/licenses](dashboard/licenses). The mods come straight from Modrinth, each under its own licence.
 
-Found a security problem? [Report it privately](https://github.com/vihAan02/FreeMC/security/advisories/new).
+Security reports are welcome: [send one privately](https://github.com/vihAan02/FreeMC/security/advisories/new).
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
